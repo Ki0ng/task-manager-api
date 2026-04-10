@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  name          String?
+  avatar        String?
+  password      String?
+  createdAt     DateTime       @default(now())
+  tasks         Task[]
+  taskGroups    TaskGroup[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+model TaskGroup {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  color       String   @default("#6366f1")
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tasks       Task[]
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+model Task {
+  id          String        @id @default(uuid())
+  title       String
+  description String?
+  status      TaskStatus
+  priority    TaskPriority
+  deadline    DateTime?
+  groupId     String?
+  userId      String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  reminders   Reminder[]
+  group       TaskGroup?    @relation(fields: [groupId], references: [id])
+  user        User          @relation(fields: [userId], references: [id])
+  histories   TaskHistory[]
+}
+
+model TaskHistory {
+  id        String   @id @default(uuid())
+  taskId    String
+  action    String
+  oldValue  String?
+  newValue  String?
+  changedAt DateTime @default(now())
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+}
+
+model Reminder {
+  id       String       @id @default(uuid())
+  taskId   String
+  remindAt DateTime
+  type     ReminderType
+  message  String?
+  isSent   Boolean      @default(false)
+  sentAt   DateTime?
+  task     Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+}
+
+enum TaskStatus {
+  todo
+  doing
+  done
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+}
+
+model Notification {
+  id         String   @id @default(uuid())
+  userId     String
+  type       String   @default("reminder")
+  title      String
+  message    String
+  taskId     String?
+  reminderId String?
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  
+  user       User     @relation(fields: [userId], references: [id])
+  
+  @@map("notifications")
+}
+
+enum ReminderType {
+  h1
+  d1
+}
