@@ -2,28 +2,10 @@ const ResponseUtil = require('../../utils/response');
 const prisma = require('../../config/prisma');
 
 class NotificationsController {
-  // Helper function to extract userId from JWT token
-  static getUserIdFromToken(req) {
-    try {
-      const authHeader = req.headers['authorization'];
-      const token = authHeader && authHeader.split(' ')[1];
-      
-      if (!token) {
-        throw new Error('Missing authentication token');
-      }
 
-      const jwt = require('jsonwebtoken');
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      return decoded.userId;
-    } catch (error) {
-      throw new Error('Invalid token');
-    }
-  }
-
-  // Get all notifications for user
   static async getNotifications(req, res) {
     try {
-      const userId = NotificationsController.getUserIdFromToken(req);
+      const userId = req.userId;
       const notifications = await prisma.notification.findMany({
         where: { userId },
         orderBy: { createdAt: 'desc' }
@@ -39,10 +21,9 @@ class NotificationsController {
     }
   }
 
-  // Mark notification as read
   static async markAsRead(req, res) {
     try {
-      const userId = NotificationsController.getUserIdFromToken(req);
+      const userId = req.userId;
       const notificationId = req.params.id;
       
       const notification = await prisma.notification.findFirst({
@@ -71,10 +52,9 @@ class NotificationsController {
     }
   }
 
-  // Mark all notifications as read
   static async markAllAsRead(req, res) {
     try {
-      const userId = NotificationsController.getUserIdFromToken(req);
+      const userId = req.userId;
       
       await prisma.notification.updateMany({
         where: { 
@@ -94,10 +74,9 @@ class NotificationsController {
     }
   }
 
-  // Delete notification
   static async deleteNotification(req, res) {
     try {
-      const userId = NotificationsController.getUserIdFromToken(req);
+      const userId = req.userId;
       const notificationId = req.params.id;
       
       const notification = await prisma.notification.findFirst({

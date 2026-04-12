@@ -5,10 +5,8 @@ const { validateAuth } = require('../../validators/auth.validator');
 const prisma = require('../../config/prisma');
 
 class AuthService {
-  // Đăng ký user mới
   async register(userData) {
     try {
-      // Validate input
       const errors = validateAuth(userData, 'register');
       if (errors.length > 0) {
         throw new Error(`Validation failed: ${errors.join(', ')}`);
@@ -16,23 +14,19 @@ class AuthService {
 
       const { email, password, name } = userData;
       
-      // Kiểm tra user đã tồn tại chưa
       const existingUser = await userService.getUserByEmail(email);
       if (existingUser) {
         throw new Error('Email đã được sử dụng');
       }
       
-      // Hash password
       const hashedPassword = await bcrypt.hash(password, 10);
       
-      // Tạo user mới
       const user = await userService.createLocalUser({
         email,
         password: hashedPassword,
         name
       });
       
-      // Tạo JWT token
       const token = this.generateToken(user);
       
       return {
@@ -51,10 +45,8 @@ class AuthService {
     }
   }
 
-  // Đăng nhập
   async login(credentials) {
     try {
-      // Validate input
       const errors = validateAuth(credentials, 'login');
       if (errors.length > 0) {
         throw new Error(`Validation failed: ${errors.join(', ')}`);
@@ -62,24 +54,20 @@ class AuthService {
 
       const { email, password } = credentials;
       
-      // Tìm user qua email
       const user = await userService.getUserByEmail(email);
       if (!user) {
         throw new Error('Email hoặc mật khẩu không đúng');
       }
       
-      // Kiểm tra user có password không (local user)
       if (!user.password) {
         throw new Error('Tài khoản này đăng nhập qua Google. Vui lòng dùng Google OAuth');
       }
       
-      // Kiểm tra password
       const isPasswordValid = await bcrypt.compare(password, user.password);
       if (!isPasswordValid) {
         throw new Error('Email hoặc mật khẩu không đúng');
       }
-      
-      // Tạo JWT token
+
       const token = this.generateToken(user);
       
       return {
@@ -98,10 +86,8 @@ class AuthService {
     }
   }
 
-  // Google OAuth login
   async googleLogin(googleUserData) {
     try {
-      // Validate input
       const errors = validateAuth(googleUserData, 'googleAuth');
       if (errors.length > 0) {
         throw new Error(`Validation failed: ${errors.join(', ')}`);
@@ -109,10 +95,8 @@ class AuthService {
 
       const { id, email, name, avatar } = googleUserData;
       
-      // Tìm hoặc tạo user
       const user = await userService.findOrCreateUser({ id, email, name, avatar });
       
-      // Tạo JWT token
       const token = this.generateToken(user);
       
       return {
@@ -131,7 +115,6 @@ class AuthService {
     }
   }
 
-  // Generate JWT token
   generateToken(user) {
     return jwt.sign(
       { 
@@ -143,7 +126,6 @@ class AuthService {
     );
   }
 
-  // Verify JWT token
   verifyToken(token) {
     try {
       return jwt.verify(token, process.env.JWT_SECRET);
@@ -152,7 +134,6 @@ class AuthService {
     }
   }
 
-  // Refresh token
   async refreshToken(token) {
     try {
       if (!token) {

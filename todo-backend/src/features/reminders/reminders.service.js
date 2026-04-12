@@ -1,12 +1,10 @@
 const prisma = require('../../config/prisma');
 
 class ReminderService {
-  // Create new reminder
   async createReminder(reminderData, userId) {
     try {
       const { taskId, type, reminderTime, message } = reminderData;
       
-      // Get task to check ownership
       const task = await prisma.task.findFirst({
         where: { id: taskId, userId }
       });
@@ -17,27 +15,19 @@ class ReminderService {
 
       let remindAt;
       if (reminderTime) {
-        // Handle timezone properly - assume frontend sends local time (UTC+7)
-        // Convert to UTC for storage
         const localDate = new Date(reminderTime);
         
-        // Check if the date parsing was successful
         if (isNaN(localDate.getTime())) {
           throw new Error('Invalid reminder time format');
         }
         
-        // For Vietnam timezone (UTC+7), we need to adjust
-        // The datetime-local input gives us local time, but Date() treats it as local time
-        // We want to store it as UTC to avoid confusion
         remindAt = localDate;
       } else if (type === 'h1') {
-        // 1 hour before deadline
         if (!task.deadline) {
           throw new Error('Task must have a deadline for hour-based reminders');
         }
         remindAt = new Date(task.deadline.getTime() - 60 * 60 * 1000);
       } else if (type === 'd1') {
-        // 1 day before deadline
         if (!task.deadline) {
           throw new Error('Task must have a deadline for day-based reminders');
         }
@@ -63,10 +53,8 @@ class ReminderService {
     }
   }
 
-  // Get reminders of task
   async getRemindersByTask(taskId, userId) {
     try {
-      // Check if task belongs to user
       const task = await prisma.task.findFirst({
         where: { id: taskId, userId }
       });
@@ -86,7 +74,6 @@ class ReminderService {
     }
   }
 
-  // Get pending reminders (for cron job) - get of user
   async getPendingReminders(userId) {
     try {
       const reminders = await prisma.reminder.findMany({
@@ -96,7 +83,7 @@ class ReminderService {
             lte: new Date()
           },
           task: {
-            userId: userId // Only get reminders of user
+            userId: userId
           }
         },
         include: {
@@ -125,10 +112,8 @@ class ReminderService {
     }
   }
 
-  // Update reminder
   async updateReminder(id, reminderData, userId) {
     try {
-      // Check if reminder belongs to user via task
       const existingReminder = await prisma.reminder.findFirst({
         where: { 
           id,
@@ -171,10 +156,8 @@ class ReminderService {
     }
   }
 
-  // Mark reminder as sent
   async markReminderAsSent(id, userId) {
     try {
-      // Check if reminder belongs to user via task
       const reminder = await prisma.reminder.findFirst({
         where: { 
           id,
@@ -206,10 +189,8 @@ class ReminderService {
     }
   }
 
-  // Delete reminder
   async deleteReminder(id, userId) {
     try {
-      // Check if reminder belongs to user via task
       const reminder = await prisma.reminder.findFirst({
         where: { 
           id,
@@ -237,7 +218,6 @@ class ReminderService {
     }
   }
 
-  // Get all reminders for user
   async getAllReminders(userId) {
     try {
       const reminders = await prisma.reminder.findMany({
@@ -267,7 +247,6 @@ class ReminderService {
     }
   }
 
-  // Get all pending reminders for all users (for cron job)
   async getPendingRemindersForAllUsers() {
     try {
       const reminders = await prisma.reminder.findMany({

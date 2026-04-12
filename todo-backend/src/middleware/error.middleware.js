@@ -1,8 +1,5 @@
 const ResponseUtil = require('../utils/response');
 
-/**
- * Global Error Handler Middleware
- */
 const errorHandler = (err, req, res, next) => {
   console.error('Error:', {
     message: err.message,
@@ -12,7 +9,6 @@ const errorHandler = (err, req, res, next) => {
     timestamp: new Date().toISOString()
   });
 
-  // Handle specific error types
   if (err.name === 'ValidationError') {
     return ResponseUtil.validationError(res, err.details);
   }
@@ -29,7 +25,6 @@ const errorHandler = (err, req, res, next) => {
     return ResponseUtil.error(res, err.message, 404);
   }
 
-  // Handle Prisma errors
   if (err.code) {
     switch (err.code) {
       case 'P2002':
@@ -45,20 +40,13 @@ const errorHandler = (err, req, res, next) => {
     }
   }
 
-  // Default error
   ResponseUtil.error(res, 'Internal Server Error', 500, process.env.NODE_ENV === 'development' ? err.message : null);
 };
 
-/**
- * 404 Handler Middleware
- */
 const notFoundHandler = (req, res) => {
   ResponseUtil.error(res, `Route ${req.method} ${req.originalUrl} not found`, 404);
 };
 
-/**
- * Async Error Wrapper
- */
 const asyncHandler = (fn) => {
   return (req, res, next) => {
     Promise.resolve(fn(req, res, next)).catch(next);

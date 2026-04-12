@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Seeding database...');
 
-  // Tạo user mẫu
   const user = await prisma.user.upsert({
     where: { email: 'demo@example.com' },
     update: {},
@@ -18,7 +17,6 @@ async function main() {
 
   console.log('✅ Created user:', user);
 
-  // Tạo task group mẫu
   const taskGroup = await prisma.taskGroup.create({
     data: {
       name: 'Work',
@@ -28,14 +26,13 @@ async function main() {
 
   console.log('✅ Created task group:', taskGroup);
 
-  // Tạo task mẫu
   const task = await prisma.task.create({
     data: {
       title: 'Complete project setup',
       description: 'Setup database and backend API',
       status: 'todo',
       priority: 'high',
-      deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+      deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       groupId: taskGroup.id,
       userId: user.id,
     },
@@ -43,18 +40,16 @@ async function main() {
 
   console.log('✅ Created task:', task);
 
-  // Tạo reminder mẫu
   const reminder = await prisma.reminder.create({
     data: {
       taskId: task.id,
-      remindAt: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000), // 6 days from now
-      type: 'd1', // 1 day before deadline
+      remindAt: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000),
+      type: 'd1',
     },
   });
 
   console.log('✅ Created reminder:', reminder);
 
-  // Tạo history mẫu
   const history = await prisma.taskHistory.create({
     data: {
       taskId: task.id,

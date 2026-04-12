@@ -7,7 +7,6 @@ const { errorHandler, notFoundHandler } = require('./middleware/error.middleware
 const ReminderCronService = require('./services/reminderCron.service');
 const app = express();
 
-// Swagger configuration
 const swaggerOptions = {
   definition: {
     openapi: '3.0.0',
@@ -44,11 +43,24 @@ const swaggerOptions = {
 const specs = swaggerJsdoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 
-app.use(cors());
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',')
+  : ['http://localhost:5173', 'http://localhost:3000'];
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (e.g. mobile apps, curl)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS: origin ${origin} not allowed`));
+  },
+  credentials: true
+}));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Request logging middleware
 app.use((req, res, next) => {
   console.log(`${req.method} ${req.originalUrl} - ${new Date().toISOString()}`);
   next();
@@ -56,21 +68,14 @@ app.use((req, res, next) => {
 
 app.use('/api/v1', routes);
 
-// 404 handler
 app.use(notFoundHandler);
 
-// Global error handler
 app.use(errorHandler);
 
-// Initialize and start reminder cron job
 const reminderCronService = new ReminderCronService();
 reminderCronService.start();
 
-// Set the cron service instance in admin controller
-const RemindersAdminController = require('./features/reminders/reminders.admin.controller');
-RemindersAdminController.setCronService(reminderCronService);
 
-// Graceful shutdown
 process.on('SIGINT', () => {
   console.log('Shutting down gracefully...');
   reminderCronService.stop();

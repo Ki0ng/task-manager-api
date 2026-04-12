@@ -1,17 +1,14 @@
 const prisma = require('../../config/prisma');
 
 class UserService {
-  // Tạo hoặc tìm user (cho Google OAuth)
   async findOrCreateUser(userData) {
     const { id, email, name, avatar } = userData;
     
-    // Tìm user theo email
     let user = await prisma.user.findUnique({
       where: { email }
     });
     
     if (!user) {
-      // Tạo user mới
       user = await prisma.user.create({
         data: {
           id,
@@ -25,7 +22,6 @@ class UserService {
     return user;
   }
   
-  // Tạo local user (email/password)
   async createLocalUser(userData) {
     const { email, password, name } = userData;
     
@@ -38,7 +34,6 @@ class UserService {
     });
   }
   
-  // Tìm user theo email
   async getUserByEmail(email) {
     if (!email) {
       throw new Error('Email is required');
@@ -48,14 +43,12 @@ class UserService {
     });
   }
   
-  // Lấy user theo ID
   async getUserById(id) {
     return await prisma.user.findUnique({
       where: { id }
     });
   }
   
-  // Cập nhật thông tin user
   async updateUser(id, userData) {
     const { name, avatar } = userData;
     
@@ -68,14 +61,12 @@ class UserService {
     });
   }
   
-  // Xóa user
   async deleteUser(id) {
     return await prisma.user.delete({
       where: { id }
     });
   }
   
-  // Đổi mật khẩu
   async changePassword(id, oldPassword, newPassword) {
     const user = await prisma.user.findUnique({
       where: { id }

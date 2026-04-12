@@ -1,6 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const NotificationsController = require('./notifications.controller');
+const { authenticateJWT } = require('../../middleware/jwt.middleware');
+
+// Apply JWT auth to all notification routes
+router.use(authenticateJWT);
 
 /**
  * @swagger

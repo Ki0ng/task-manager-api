@@ -1,8 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('./auth.controller');
-const googleService = require('../shared/google.service');
-const ResponseUtil = require('../../utils/response');
 
 /**
  * @swagger
@@ -135,15 +133,7 @@ router.post('/refresh', authController.refreshToken);
  *                 url:
  *                   type: string
  */
-router.get('/google/url', (req, res) => {
-  try {
-    const { state = 'login' } = req.query;
-    const authUrl = googleService.getAuthUrl(state);
-    ResponseUtil.success(res, { url: authUrl }, 'Lấy URL xác thực thành công');
-  } catch (error) {
-    ResponseUtil.error(res, 'Không thể lấy URL xác thực', 500, error.message);
-  }
-});
+router.get('/google/url', authController.getGoogleUrl);
 
 /**
  * @swagger
@@ -177,21 +167,8 @@ router.get('/google/url', (req, res) => {
  *                 token:
  *                   type: string
  */
-router.post('/google/callback', async (req, res) => {
-  try {
-    const { code } = req.body;
-    if (!code) {
-      return ResponseUtil.error(res, 'Authorization code is required', 400);
-    }
-    
-    const userInfo = await googleService.getUserInfo(code);
-    authController.googleLogin({ body: userInfo }, res);
-  } catch (error) {
-    ResponseUtil.error(res, 'Đăng nhập Google thất bại', 500, error.message);
-  }
-});
+router.post('/google/callback', authController.googleCallback);
 
-// Manual Google login for testing
 /**
  * @swagger
  * /auth/google:

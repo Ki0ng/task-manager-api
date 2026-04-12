@@ -10,7 +10,6 @@ class GoogleService {
     );
   }
 
-  // Lấy URL xác thực Google
   getAuthUrl(state = 'login') {
     const scopes = [
       'https://www.googleapis.com/auth/userinfo.email',
@@ -25,7 +24,6 @@ class GoogleService {
     });
   }
 
-  // Lấy thông tin user từ Google OAuth
   async getUserInfo(code) {
     try {
       const { tokens } = await this.oauth2Client.getToken(code);

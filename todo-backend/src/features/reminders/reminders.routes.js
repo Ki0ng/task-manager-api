@@ -1,6 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const RemindersController = require('./reminders.controller');
+const { authenticateJWT } = require('../../middleware/jwt.middleware');
+
+// Apply JWT auth to all protected reminder routes
+router.use(authenticateJWT);
 
 /**
  * @swagger
@@ -19,31 +23,22 @@ const RemindersController = require('./reminders.controller');
  *             required:
  *               - taskId
  *               - type
+ *               - reminderTime
+ *               - message
  *             properties:
  *               taskId:
  *                 type: string
  *               type:
  *                 type: string
  *                 enum: [h1, d1]
+ *               reminderTime:
+ *                 type: string
+ *                 format: date-time
+ *               message:
+ *                 type: string
  *     responses:
  *       201:
  *         description: Created successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 id:
- *                   type: string
- *                 taskId:
- *                   type: string
- *                 remindAt:
- *                   type: string
- *                   format: date-time
- *                 type:
- *                   type: string
- *                 isSent:
- *                   type: boolean
  *       500:
  *         description: Server error
  */
@@ -53,33 +48,13 @@ router.post('/', RemindersController.createReminder);
  * @swagger
  * /reminders:
  *   get:
- *     summary: Get all reminders
+ *     summary: Get all reminders of current user
  *     tags: [Reminders]
  *     security:
  *       - UserAuth: []
  *     responses:
  *       200:
  *         description: Retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: string
- *                   taskId:
- *                     type: string
- *                   task:
- *                     $ref: '#/components/schemas/Task'
- *                   remindAt:
- *                     type: string
- *                     format: date-time
- *                   type:
- *                     type: string
- *                   isSent:
- *                     type: boolean
  *       500:
  *         description: Server error
  */
@@ -87,9 +62,23 @@ router.get('/', RemindersController.getAllReminders);
 
 /**
  * @swagger
- * /tasks/{taskId}/reminders:
+ * /reminders/pending:
  *   get:
- *     summary: Get reminders of task
+ *     summary: Get pending reminders (not yet sent)
+ *     tags: [Reminders]
+ *     security:
+ *       - UserAuth: []
+ *     responses:
+ *       200:
+ *         description: Retrieved successfully
+ */
+router.get('/pending', RemindersController.getPendingReminders);
+
+/**
+ * @swagger
+ * /reminders/tasks/{taskId}:
+ *   get:
+ *     summary: Get reminders of a specific task
  *     tags: [Reminders]
  *     security:
  *       - UserAuth: []
@@ -102,64 +91,34 @@ router.get('/', RemindersController.getAllReminders);
  *     responses:
  *       200:
  *         description: Retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: string
- *                   taskId:
- *                     type: string
- *                   remindAt:
- *                     type: string
- *                     format: date-time
- *                   type:
- *                     type: string
- *                   isSent:
- *                     type: boolean
  *       500:
  *         description: Server error
  */
-router.get('/tasks/:taskId/reminders', RemindersController.getRemindersByTask);
+router.get('/tasks/:taskId', RemindersController.getRemindersByTask);
 
 /**
  * @swagger
- * /reminders/pending:
- *   get:
- *     summary: Get reminders to be sent (for cron job)
+ * /reminders/{id}:
+ *   put:
+ *     summary: Update reminder
  *     tags: [Reminders]
  *     security:
  *       - UserAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
  *     responses:
  *       200:
- *         description: Retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: string
- *                   taskId:
- *                     type: string
- *                   task:
- *                     $ref: '#/components/schemas/Task'
- *                   remindAt:
- *                     type: string
- *                     format: date-time
- *                   type:
- *                     type: string
- *                   isSent:
- *                     type: boolean
+ *         description: Updated successfully
+ *       404:
+ *         description: Reminder not found
  *       500:
  *         description: Server error
  */
-router.get('/pending', RemindersController.getPendingReminders);
+router.put('/:id', RemindersController.updateReminder);
 
 /**
  * @swagger
@@ -178,15 +137,6 @@ router.get('/pending', RemindersController.getPendingReminders);
  *     responses:
  *       200:
  *         description: Updated successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *       500:
- *         description: Server error
  */
 router.put('/:id/sent', RemindersController.markReminderAsSent);
 
@@ -207,43 +157,7 @@ router.put('/:id/sent', RemindersController.markReminderAsSent);
  *     responses:
  *       200:
  *         description: Deleted successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *       500:
- *         description: Server error
  */
 router.delete('/:id', RemindersController.deleteReminder);
-
-// Admin routes for cron job management
-const RemindersAdminController = require('./reminders.admin.controller');
-
-/**
- * @swagger
- * /reminders/admin/cron-status:
- *   get:
- *     summary: Get cron job status
- *     tags: [Reminders]
- *     responses:
- *       200:
- *         description: Cron status retrieved successfully
- */
-router.get('/admin/cron-status', RemindersAdminController.getCronStatus);
-
-/**
- * @swagger
- * /reminders/admin/trigger-check:
- *   post:
- *     summary: Manual trigger reminder check
- *     tags: [Reminders]
- *     responses:
- *       200:
- *         description: Reminder check triggered successfully
- */
-router.post('/admin/trigger-check', RemindersAdminController.triggerReminderCheck);
 
 module.exports = router;

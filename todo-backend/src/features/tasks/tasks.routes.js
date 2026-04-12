@@ -1,6 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const tasksController = require('./tasks.controller');
+const { authenticateJWT } = require('../../middleware/jwt.middleware');
+
+// Apply JWT auth to all task routes
+router.use(authenticateJWT);
 
 /**
  * @swagger

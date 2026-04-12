@@ -3,10 +3,8 @@ const ResponseUtil = require('../../utils/response');
 const { validateTask } = require('../../validators/task.validator');
 
 class TaskService {
-  // Create new task
   async createTask(taskData, userId) {
     try {
-      // Validate input
       const errors = validateTask(taskData, 'create');
       if (errors.length > 0) {
         throw new Error(`Validation failed: ${errors.join(', ')}`);
@@ -19,11 +17,10 @@ class TaskService {
         description,
         status: 'todo',
         priority,
-        deadline: deadline ? new Date(deadline) : new Date(),
+        deadline: deadline ? new Date(deadline) : null,
         userId
       };
 
-      // Add groupId if it's not undefined
       if (groupId) {
         taskDataForPrisma.groupId = groupId;
       }
@@ -43,7 +40,6 @@ class TaskService {
         }
       });
 
-      // Create change history
       await this.createTaskHistory(task.id, 'CREATE', null, JSON.stringify({
         id: task.id,
         title: task.title,
@@ -58,7 +54,6 @@ class TaskService {
     }
   }
 
-  // Get all tasks of user
   async getTasksByUserId(userId, filters = {}) {
     try {
       const { status, groupId, priority, search, sortBy = 'createdAt', sortOrder = 'desc' } = filters;
@@ -75,7 +70,6 @@ class TaskService {
         ];
       }
 
-      // Build orderBy
       const orderBy = {};
       if (sortBy === 'priority') {
         orderBy.priority = sortOrder;
@@ -122,7 +116,6 @@ class TaskService {
     }
   }
 
-  // Update task
   async updateTask(taskId, updateData, userId) {
     try {
       console.log('=== UPDATE TASK DEBUG ===');
@@ -131,24 +124,20 @@ class TaskService {
       console.log('UserId:', userId);
       console.log('UpdateData:', updateData);
       
-      // Validate task ID format
       if (!taskId || typeof taskId !== 'string') {
         throw new Error('Invalid task ID format');
       }
       
-      // Validate input
       const errors = validateTask(updateData, 'update');
       if (errors.length > 0) {
         throw new Error(`Validation failed: ${errors.join(', ')}`);
       }
 
-      // First check if task exists at all
       const anyTask = await prisma.task.findFirst({
         where: { id: taskId }
       });
       console.log('Any task with this ID:', anyTask);
 
-      // Get old task to compare
       const oldTask = await prisma.task.findFirst({
         where: { id: taskId, userId }
       });
@@ -160,7 +149,6 @@ class TaskService {
         throw new Error('Task does not exist or you do not have permission to update');
       }
 
-      // Filter updateData to only include valid fields
       const validUpdateData = {};
       const validFields = ['title', 'description', 'status', 'priority', 'deadline', 'groupId'];
       
@@ -193,7 +181,6 @@ class TaskService {
         }
       });
 
-      // Create change history
       for (const [key, newValue] of Object.entries(updateData)) {
         const oldValue = oldTask[key];
         if (oldValue !== newValue) {
@@ -213,10 +200,8 @@ class TaskService {
     }
   }
 
-  // Delete task
   async deleteTask(taskId, userId) {
     try {
-      // Check if task exists and belongs to user
       const task = await prisma.task.findFirst({
         where: { id: taskId, userId }
       });
@@ -225,18 +210,14 @@ class TaskService {
         throw new Error('Task does not exist or you do not have permission to delete');
       }
 
-      // Delete related records in proper order
-      // 1. Delete TaskHistory first
       await prisma.taskHistory.deleteMany({
         where: { taskId }
       });
 
-      // 2. Delete Reminders (if any)
       await prisma.reminder.deleteMany({
         where: { taskId }
       });
 
-      // 3. Delete Task after deleting related records
       await prisma.task.delete({
         where: { id: taskId }
       });
@@ -248,7 +229,6 @@ class TaskService {
     }
   }
 
-  // Create task history
   async createTaskHistory(taskId, action, oldValue, newValue) {
     try {
       await prisma.taskHistory.create({
@@ -264,7 +244,6 @@ class TaskService {
     }
   }
 
-  // Get task history
   async getTaskHistory(taskId) {
     try {
       const history = await prisma.taskHistory.findMany({

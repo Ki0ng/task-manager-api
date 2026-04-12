@@ -8,7 +8,6 @@ class ReminderCronService {
     this.isRunning = false;
   }
 
-  // Start all cron jobs
   start() {
     if (this.isRunning) {
       console.log('Reminder cron jobs are already running');
@@ -17,14 +16,12 @@ class ReminderCronService {
 
     console.log('Starting reminder cron jobs...');
     
-    // Check for pending reminders every minute
     this.reminderJob = cron.schedule('* * * * *', async () => {
       await this.checkPendingReminders();
     }, {
       scheduled: false
     });
 
-    // Start the job
     this.reminderJob.start();
     this.isRunning = true;
     
@@ -32,7 +29,6 @@ class ReminderCronService {
     console.log('Checking for pending reminders every minute...');
   }
 
-  // Stop all cron jobs
   stop() {
     if (!this.isRunning) {
       console.log('Reminder cron jobs are not running');
@@ -49,17 +45,14 @@ class ReminderCronService {
     console.log('Reminder cron jobs stopped');
   }
 
-  // Check for pending reminders and process them
   async checkPendingReminders() {
     try {
-      // Get all pending reminders that are due
       const pendingReminders = await this.reminderService.getPendingRemindersForAllUsers();
       
       if (pendingReminders.length === 0) {
         return;
       }
       
-      // Process each reminder
       for (const reminder of pendingReminders) {
         await this.processReminder(reminder);
       }
@@ -69,13 +62,10 @@ class ReminderCronService {
     }
   }
 
-  // Process a single reminder
   async processReminder(reminder) {
     try {
-      // Send notification (you can customize this based on your notification system)
       await this.sendNotification(reminder);
       
-      // Mark reminder as sent
       await this.reminderService.markReminderAsSent(reminder.id, reminder.task.userId);
       
     } catch (error) {
@@ -83,7 +73,6 @@ class ReminderCronService {
     }
   }
 
-  // Send notification (this is a basic implementation - you can enhance it)
   async sendNotification(reminder) {
     try {
       const task = reminder.task;
@@ -94,7 +83,6 @@ class ReminderCronService {
         return;
       }
 
-      // Create notification message
       const message = `
         Reminder: ${reminder.message}
         Task: ${task.title}
@@ -102,13 +90,6 @@ class ReminderCronService {
         Reminder Time: ${new Date(reminder.remindAt).toLocaleString()}
       `;
 
-      // TODO: Implement actual notification methods:
-      // - Send email using nodemailer
-      // - Send push notification using Firebase Cloud Messaging
-      // - Send SMS using Twilio
-      // - Create in-app notification
-      
-      // For now, we'll create a simple in-app notification log
       await this.createInAppNotification(reminder, message);
       
     } catch (error) {
@@ -116,10 +97,8 @@ class ReminderCronService {
     }
   }
 
-  // Create in-app notification and store in database
   async createInAppNotification(reminder, message) {
     try {
-      // Store notification in database
       await prisma.notification.create({
         data: {
           userId: reminder.task.userId,
@@ -138,7 +117,6 @@ class ReminderCronService {
     }
   }
 
-  // Get status of cron jobs
   getStatus() {
     return {
       isRunning: this.isRunning,

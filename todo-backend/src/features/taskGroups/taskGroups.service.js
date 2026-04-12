@@ -1,7 +1,6 @@
 const prisma = require('../../config/prisma');
 
 class TaskGroupService {
-  // Create new task group
   async createTaskGroup(taskGroupData) {
     try {
       const { name, description, color, userId } = taskGroupData;
@@ -22,7 +21,6 @@ class TaskGroupService {
     }
   }
 
-  // Get all task groups of user
   async getTaskGroupsByUserId(userId) {
     try {
       const taskGroups = await prisma.taskGroup.findMany({
@@ -44,10 +42,8 @@ class TaskGroupService {
     }
   }
 
-  // Update task group
   async updateTaskGroup(id, taskGroupData, userId) {
     try {
-      // Check if group exists and belongs to user
       const existingGroup = await prisma.taskGroup.findFirst({
         where: { id, userId }
       });
@@ -73,10 +69,8 @@ class TaskGroupService {
     }
   }
 
-  // Delete task group
   async deleteTaskGroup(id, userId) {
     try {
-      // Check if group exists and belongs to user
       const taskGroup = await prisma.taskGroup.findFirst({
         where: { id, userId }
       });

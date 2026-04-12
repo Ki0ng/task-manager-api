@@ -1,23 +1,19 @@
 const userService = require('../features/shared/user.service');
 
-// Middleware xác thực JWT token
 const authenticateJWT = async (req, res, next) => {
   console.log('🔍 JWT Middleware called for:', req.method, req.url);
   try {
-    // Lấy token từ header
     const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1]; // Bearer <token>
+    const token = authHeader && authHeader.split(' ')[1];
     
     if (!token) {
       console.log('❌ No token found');
       return res.status(401).json({ error: 'Thiếu token xác thực' });
     }
 
-    // Verify token
     const jwt = require('jsonwebtoken');
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     
-    // Kiểm tra user có tồn tại không
     const user = await userService.getUserById(decoded.userId);
     
     if (!user) {
@@ -25,7 +21,6 @@ const authenticateJWT = async (req, res, next) => {
       return res.status(401).json({ error: 'User không tồn tại' });
     }
 
-    // Gắn thông tin user vào request
     req.user = user;
     req.userId = decoded.userId;
     
@@ -43,11 +38,9 @@ const authenticateJWT = async (req, res, next) => {
   }
 };
 
-// Middleware xác thực user từ Google token (cho development)
 const authenticateUser = async (req, res, next) => {
   console.log('🔍 User Middleware called for:', req.method, req.url);
   try {
-    // Lấy user ID từ header (trong thực tế sẽ là từ JWT token)
     const userId = req.headers['x-user-id'];
     
     if (!userId) {
@@ -55,7 +48,6 @@ const authenticateUser = async (req, res, next) => {
       return res.status(401).json({ error: 'Thiếu thông tin xác thực' });
     }
 
-    // Kiểm tra user có tồn tại không
     const user = await userService.getUserById(userId);
     
     if (!user) {
@@ -63,7 +55,6 @@ const authenticateUser = async (req, res, next) => {
       return res.status(401).json({ error: 'User không tồn tại' });
     }
 
-    // Gắn thông tin user vào request
     req.user = user;
     req.userId = userId;
     
@@ -75,14 +66,13 @@ const authenticateUser = async (req, res, next) => {
   }
 };
 
-// Middleware optional (không bắt buộc phải có token)
 const optionalAuth = async (req, res, next) => {
   try {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
     
     if (!token) {
-      return next(); // Không có token nhưng vẫn cho tiếp tục
+      return next();
     }
 
     const jwt = require('jsonwebtoken');
@@ -96,7 +86,6 @@ const optionalAuth = async (req, res, next) => {
     
     next();
   } catch (error) {
-    // Bỏ qua lỗi và tiếp tục
     next();
   }
 };

@@ -1,6 +1,3 @@
-/**
- * Authentication Validation Schema
- */
 const authValidator = {
   register: {
     email: {
@@ -57,17 +54,11 @@ const authValidator = {
   }
 };
 
-/**
- * Validate email format
- */
 const isValidEmail = (email) => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
 };
 
-/**
- * Validate authentication data
- */
 const validateAuth = (data, type = 'login') => {
   const schema = authValidator[type];
   const errors = [];
@@ -76,24 +67,20 @@ const validateAuth = (data, type = 'login') => {
     const rules = schema[field];
     const value = data[field];
 
-    // Required validation
     if (rules.required && (value === undefined || value === null || value === '')) {
       errors.push(`${field} is required`);
       return;
     }
 
-    // Skip validation if field is not provided and not required
     if (value === undefined && !rules.required) {
       return;
     }
 
-    // Type validation
     if (rules.type && typeof value !== rules.type) {
       errors.push(`${field} must be of type ${rules.type}`);
       return;
     }
 
-    // String validations
     if (typeof value === 'string') {
       if (rules.minLength && value.length < rules.minLength) {
         errors.push(`${field} must be at least ${rules.minLength} characters long`);

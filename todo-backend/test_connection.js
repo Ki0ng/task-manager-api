@@ -3,15 +3,12 @@ const http = require('http');
 async function testConnection() {
   console.log('=== TESTING BACKEND CONNECTION ===');
   
-  // Test basic API connection
   console.log('1. Testing basic API endpoint...');
   await makeRequest('GET', '/api/v1/test');
   
-  // Test reminders endpoint
   console.log('\n2. Testing reminders endpoint...');
   await makeRequest('GET', '/api/v1/reminders');
   
-  // Test notifications endpoint
   console.log('\n3. Testing notifications endpoint...');
   await makeRequest('GET', '/api/v1/notifications');
   
